@@ -1,23 +1,30 @@
 ---
 name: fizzy
-description: Manages Fizzy boards, cards, steps, comments, and reactions. Use when user asks about boards, cards, tasks, backlog or anything Fizzy. 
+description: Manage Fizzy boards, cards, steps, comments, and reactions via CLI. Use when user asks to create a card, show a board, list tasks, add comments, check off steps, move cards between columns, close or reopen cards, manage backlog, assign users, add tags, or anything related to Fizzy project management.
 ---
 
-# fizzy
+# Fizzy CLI
 
-Manage Fizzy boards, cards, steps, comments and reactions.  Run `fizzy --help` for all flags.  Each sub-command also has a `--help` flag.
+Manage Fizzy boards, cards, steps, comments and reactions from the command line.
 
-## CRITICAL: Use Exact commands
+## Quick Start
 
-**Do NOT guess commands.** Always use commands from the Command Reference or validated to be available by running `fizzy --help` or `fizzy <resource> --help`
+```bash
+# List all boards
+fizzy board list | jq '.data[] | {id, name}'
 
-| Wrong | Correct |
-|-------|---------|
-| `fizzy card get 8` | `fizzy card show 8` |
-| `fizzy board get 1` | `fizzy board show 1` |
-| `fizzy step get 5` | `fizzy step show 5` |
+# Show a specific card
+fizzy card show 42 | jq '.data | {number, title, status}'
 
-**Before running any command:** If you're unsure of the exact syntax, check with `fizzy <resource> --help` first.
+# Create a card
+fizzy card create --board 1 --title "New feature"
+
+# Add a comment to a card
+fizzy comment create --card 42 --body "<p>Looks good!</p>"
+
+# Check off a step
+fizzy step update 123 --card 42 --completed
+```
 
 ## Command Reference
 
@@ -211,13 +218,74 @@ fizzy auth status          # Show authentication status
 
 Run `fizzy --help` for all flags. Each sub-command also has a `--help` flag.
 
+## Examples
+
+### List cards on a board with key fields
+```bash
+fizzy card list --board 1 | jq '.data[] | {number, title, status, column: .column.name}'
+```
+
+### Create a card with description
+```bash
+fizzy card create --board 1 --title "Fix login bug" --description "<p>Users can't log in on Safari.</p>"
+```
+
+### Move a card to a column
+```bash
+# First, find column IDs
+fizzy column list --board 1 | jq '.data[] | {id, name}'
+
+# Then move the card
+fizzy card column 42 --column 5
+```
+
+### Add a checklist to a card
+```bash
+fizzy step create --card 42 --content "Write tests"
+fizzy step create --card 42 --content "Update docs"
+fizzy step create --card 42 --content "Deploy to staging"
+```
+
+### Complete a workflow: create card, add steps, assign, and comment
+```bash
+# Create the card
+CARD=$(fizzy card create --board 1 --title "Implement dark mode" | jq -r '.data.number')
+
+# Add checklist steps
+fizzy step create --card $CARD --content "Design color palette"
+fizzy step create --card $CARD --content "Update CSS variables"
+fizzy step create --card $CARD --content "Add toggle switch"
+
+# Assign a user
+fizzy card assign $CARD --user 3
+
+# Add a comment
+fizzy comment create --card $CARD --body "<p>Let's aim to finish this by Friday.</p>"
+```
+
+### Find stalled or postponed cards
+```bash
+# Cards marked "not now"
+fizzy card list --indexed-by not_now | jq '.data[] | {number, title}'
+
+# Stalled cards
+fizzy card list --indexed-by stalled | jq '.data[] | {number, title}'
+```
+
 ## Output Format
 
-JSON
+All commands return JSON. Use jq to reduce output.
 
-## Usage Patterns
+```bash
+# Lists - extract key fields
+fizzy card list --board 1 | jq '.data[] | {number, title, status}'
+fizzy board list | jq '.data[] | {id, name}'
+fizzy column list --board 1 | jq '.data[] | {id, name}'
+fizzy user list | jq '.data[] | {id, name}'
 
-**Never dump raw output.** Use jq to reduce tokens.
+# Single item - .data is usually sufficient
+fizzy card show 42 | jq '.data'
+```
 
 ## File Uploads
 
@@ -278,31 +346,41 @@ fizzy card create --board BOARD_ID --title "Card" --description_file description
 
 **Important:** Each `attachable_sgid` can only be used once. Upload the file again if you need to attach it to multiple cards or comments.
 
-# Paragraphs in HTML for Card Descriptions and Comments
+## HTML Formatting
 
-When creating a card or comment, if there are multiple paragraphs in the card description or comment then place a `<p><br></p>` between the paragraphs. This will add spacing in the view.
+Card descriptions and comments use HTML. For multiple paragraphs, use `<p><br></p>` between them:
 
-# Card Statuses
+```html
+<p>First paragraph here.</p>
+<p><br></p>
+<p>Second paragraph after spacing.</p>
+```
 
-Cards can have the following statuses:
-- `published` - Active/open cards
-- `closed` - Completed cards
-- `not_now` - Postponed cards (marked as not ready)
+## Card Statuses
 
-# Instructions
+| Status | Description |
+|--------|-------------|
+| `published` | Active/open cards |
+| `closed` | Completed cards |
+| `not_now` | Postponed cards (marked as not ready) |
+
+## Instructions
 
 1. **Determine the action** - What does the user want to do? (list, create, update, move, close, etc.)
-2. **Use the Command Reference above** - Match the action to the exact command from the reference or `fizzy --help`. Do NOT invent commands.
-3. **Check for account context** - If the user wants data from a specific account, use `--account=ID` with the numeric account ID
-4. **Run the appropriate fizzy command** using the Bash tool
-5. **Parse the JSON output** to present results clearly
-6. **Report the outcome** to the user in a readable format - include entity identifiers in output so user can copy if needed
+2. **Use the Command Reference** - Match the action to the exact command. Do NOT invent commands.
+3. **Check for account context** - If needed, use `--account=SLUG` for multi-account setups
+4. **Run the fizzy command** - Use the Bash tool
+5. **Parse JSON with jq** - Extract relevant fields to reduce output
+6. **Report clearly** - Include entity IDs/numbers so user can reference them
 
-## Common Mistakes to Avoid
+## Common Mistakes
 
-- **No `get` command exists** - Use `show` to view a single resource
-- **No `view` command exists** - Use `show` to view a single resource  
-- **No `fetch` command exists** - Use `show` or `list`
-- **No `step list` command exists** - Steps are included in `card show` output
-- **No `step check` command exists** - Use `step update ID --completed` or `--not_completed`
-- **Columns are a separate resource** - Use `fizzy column list --board ID`, not `fizzy board columns ID`
+| Wrong | Correct | Why |
+|-------|---------|-----|
+| `fizzy card get 8` | `fizzy card show 8` | No `get` command exists |
+| `fizzy card view 8` | `fizzy card show 8` | No `view` command exists |
+| `fizzy board columns 1` | `fizzy column list --board 1` | Columns are a separate resource |
+| `fizzy step list --card 8` | `fizzy card show 8` | No `step list`; steps are in card show |
+| `fizzy step check 5` | `fizzy step update 5 --card 8 --completed` | No `check` command; use update with flag |
+
+**When unsure:** Run `fizzy <resource> --help` to verify available commands.
