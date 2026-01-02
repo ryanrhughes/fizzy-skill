@@ -7,7 +7,211 @@ description: Manages Fizzy boards, cards, steps, comments, and reactions. Use wh
 
 Manage Fizzy boards, cards, steps, comments and reactions.  Run `fizzy --help` for all flags.  Each sub-command also has a `--help` flag.
 
-## Output format 
+## CRITICAL: Use Exact commands
+
+**Do NOT guess commands.** Always use commands from the Command Reference or validated to be available by running `fizzy --help` or `fizzy <resource> --help`
+
+| Wrong | Correct |
+|-------|---------|
+| `fizzy card get 8` | `fizzy card show 8` |
+| `fizzy board get 1` | `fizzy board show 1` |
+| `fizzy step get 5` | `fizzy step show 5` |
+
+**Before running any command:** If you're unsure of the exact syntax, check with `fizzy <resource> --help` first.
+
+## Command Reference
+
+### Cards
+```
+fizzy card list            # List cards
+  --board ID               # Filter by board ID
+  --column ID              # Filter by column ID or pseudo column (not-yet, maybe, done)
+  --assignee ID            # Filter by assignee ID
+  --tag ID                 # Filter by tag ID
+  --indexed-by LANE        # Filter by lane (all, closed, not_now, stalled, postponing_soon, golden)
+  --page N                 # Page number
+  --all                    # Fetch all pages
+
+fizzy card show NUMBER     # Get card details
+fizzy card create          # Create card
+  --board ID               # Board ID (required)
+  --title TEXT             # Card title (required)
+  --description HTML       # Card description
+  --description_file PATH  # Read description from file
+  --image SIGNED_ID        # Header image signed ID
+  --tag-ids IDS            # Comma-separated tag IDs
+  --created-at TIMESTAMP   # Custom created_at timestamp
+
+fizzy card update NUMBER   # Update card
+  --title TEXT             # Card title
+  --description HTML       # Card description
+  --description_file PATH  # Read description from file
+  --image SIGNED_ID        # Header image signed ID
+  --created-at TIMESTAMP   # Custom created_at timestamp
+
+fizzy card close NUMBER    # Close card
+fizzy card reopen NUMBER   # Reopen card
+fizzy card postpone NUMBER # Mark as not now
+fizzy card untriage NUMBER # Send back to triage
+fizzy card delete NUMBER   # Delete card
+
+fizzy card column NUMBER   # Move to column
+  --column ID              # Column ID (required)
+
+fizzy card assign NUMBER   # Toggle user assignment
+  --user ID                # User ID (required)
+
+fizzy card tag NUMBER      # Toggle tag (creates if needed)
+  --tag NAME               # Tag name (required)
+
+fizzy card watch NUMBER    # Subscribe to notifications
+fizzy card unwatch NUMBER  # Unsubscribe from notifications
+```
+
+### Boards
+```
+fizzy board list           # List boards
+  --page N                 # Page number
+  --all                    # Fetch all pages
+
+fizzy board show ID        # Get board details
+
+fizzy board create         # Create board
+  --name TEXT              # Board name (required)
+  --all_access BOOL        # Allow all team members access (true/false)
+  --auto_postpone_period N # Auto postpone period in days
+
+fizzy board update ID      # Update board
+  --name TEXT              # Board name
+  --all_access BOOL        # Allow all team members access (true/false)
+  --auto_postpone_period N # Auto postpone period in days
+
+fizzy board delete ID      # Delete board
+```
+
+### Columns
+```
+fizzy column list          # List columns for a board
+  --board ID               # Board ID (required)
+
+fizzy column show ID       # Get column details
+  --board ID               # Board ID (required)
+
+fizzy column create        # Create column
+  --board ID               # Board ID (required)
+  --name TEXT              # Column name (required)
+  --color COLOR            # Column color
+
+fizzy column update ID     # Update column
+  --board ID               # Board ID (required)
+  --name TEXT              # Column name
+  --color COLOR            # Column color
+
+fizzy column delete ID     # Delete column
+```
+
+### Steps (Checklist items)
+```
+fizzy step show ID         # Get step details
+
+fizzy step create          # Create step
+  --card NUMBER            # Card number (required)
+  --content TEXT           # Step content (required)
+  --completed              # Mark as completed
+
+fizzy step update ID       # Update step
+  --card NUMBER            # Card number (required)
+  --content TEXT           # Step content
+  --completed              # Mark as completed
+  --not_completed          # Mark as not completed
+
+fizzy step delete ID       # Delete step
+```
+
+### Comments
+```
+fizzy comment list         # List comments
+  --card NUMBER            # Card number (required)
+  --page N                 # Page number
+  --all                    # Fetch all pages
+
+fizzy comment show ID      # Get comment details
+
+fizzy comment create       # Create comment
+  --card NUMBER            # Card number (required)
+  --body HTML              # Comment body
+  --body_file PATH         # Read body from file
+  --created-at TIMESTAMP   # Custom created_at timestamp
+
+fizzy comment update ID    # Update comment
+  --card NUMBER            # Card number (required)
+  --body HTML              # Comment body
+  --body_file PATH         # Read body from file
+
+fizzy comment delete ID    # Delete comment
+```
+
+### Reactions
+```
+fizzy reaction list        # List reactions for a comment
+  --card NUMBER            # Card number (required)
+  --comment ID             # Comment ID (required)
+
+fizzy reaction create      # Add reaction to a comment
+  --card NUMBER            # Card number (required)
+  --comment ID             # Comment ID (required)
+  --content EMOJI          # Emoji content (required)
+
+fizzy reaction delete ID   # Remove a reaction
+```
+
+### Tags
+```
+fizzy tag list             # List tags
+  --page N                 # Page number
+  --all                    # Fetch all pages
+```
+
+### Users
+```
+fizzy user list            # List users
+  --page N                 # Page number
+  --all                    # Fetch all pages
+
+fizzy user show ID         # Show user details
+```
+
+### Notifications
+```
+fizzy notification list    # List notifications
+  --page N                 # Page number
+  --all                    # Fetch all pages
+
+fizzy notification read ID      # Mark notification as read
+fizzy notification read-all     # Mark all notifications as read
+fizzy notification unread ID    # Mark notification as unread
+```
+
+### Identity
+```
+fizzy identity show        # Show your identity and accessible accounts
+```
+
+### Uploads
+```
+fizzy upload file PATH     # Upload file for use in cards/comments
+```
+
+### Auth
+```
+fizzy auth login           # Save API token to config file
+fizzy auth logout          # Remove saved credentials
+fizzy auth status          # Show authentication status
+```
+
+Run `fizzy --help` for all flags. Each sub-command also has a `--help` flag.
+
+## Output Format
 
 JSON
 
@@ -88,8 +292,17 @@ Cards can have the following statuses:
 # Instructions
 
 1. **Determine the action** - What does the user want to do? (list, create, update, move, close, etc.)
-2. **Check for account context** - If the user wants data from a specific account, use `--account=ID` with the numeric account ID
-3. **Run the appropriate fizzy command** using the Bash tool
-4. **Parse the JSON output** to present results clearly.
-5. **Report the outcome** to the user in a readable format include entity identifiers in output so user can copy if needed. 
+2. **Use the Command Reference above** - Match the action to the exact command from the reference or `fizzy --help`. Do NOT invent commands.
+3. **Check for account context** - If the user wants data from a specific account, use `--account=ID` with the numeric account ID
+4. **Run the appropriate fizzy command** using the Bash tool
+5. **Parse the JSON output** to present results clearly
+6. **Report the outcome** to the user in a readable format - include entity identifiers in output so user can copy if needed
 
+## Common Mistakes to Avoid
+
+- **No `get` command exists** - Use `show` to view a single resource
+- **No `view` command exists** - Use `show` to view a single resource  
+- **No `fetch` command exists** - Use `show` or `list`
+- **No `step list` command exists** - Steps are included in `card show` output
+- **No `step check` command exists** - Use `step update ID --completed` or `--not_completed`
+- **Columns are a separate resource** - Use `fizzy column list --board ID`, not `fizzy board columns ID`
